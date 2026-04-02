@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Метод северо-западного угла</title>
+    <style>
+        :root {
+            --bg: #fff1f7;
+            --surface: #ffffff;
+            --surface-2: #ffe4f1;
+            --main: #ec4899;
+            --main-dark: #be185d;
+            --border: #f9a8d4;
+            --text: #4a044e;
+            --ok-bg: #fdf2f8;
+            --ok-text: #9d174d;
+            --err-bg: #fce7f3;
+            --err-text: #831843;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            margin: 0;
+            background: radial-gradient(circle at top right, #ffd9eb 0%, var(--bg) 45%, #fff7fb 100%);
+            color: var(--text);
+        }
+        .container {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .hero {
+            background: linear-gradient(135deg, #f472b6, #ec4899);
+            color: #fff;
+            border-radius: 16px;
+            padding: 18px 20px;
+            margin-bottom: 14px;
+            box-shadow: 0 10px 24px rgba(236, 72, 153, 0.25);
+        }
+        .hero h1 {
+            margin: 0 0 6px 0;
+        }
+        .hero p {
+            margin: 0;
+            opacity: 0.96;
+        }
+        .card {
+            background: var(--surface);
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 14px;
+            border: 1px solid var(--border);
+            box-shadow: 0 6px 14px rgba(236, 72, 153, 0.1);
+        }
+        .row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+        .stack {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 12px;
+        }
+        .hint {
+            background: var(--surface-2);
+            border: 1px dashed var(--border);
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 14px;
+        }
+        input[type="number"] {
+            width: 86px;
+            padding: 7px 8px;
+            border: 1px solid #f5b6d6;
+            border-radius: 8px;
+            outline: none;
+            background: #fff7fb;
+            color: #831843;
+        }
+        input[type="number"]:focus {
+            border-color: var(--main);
+            box-shadow: 0 0 0 2px #fbcfe8;
+        }
+        button {
+            border: none;
+            border-radius: 10px;
+            padding: 9px 13px;
+            cursor: pointer;
+            background: linear-gradient(135deg, #ec4899, #db2777);
+            color: #fff;
+            font-weight: 600;
+            box-shadow: 0 4px 10px rgba(236, 72, 153, 0.28);
+        }
+        button:hover {
+            filter: brightness(1.05);
+            transform: translateY(-1px);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        button.secondary {
+            background: linear-gradient(135deg, #f9a8d4, #f472b6);
+            color: #4a044e;
+            border: 1px solid #ec4899;
+        }
+        button.soft {
+            background: linear-gradient(135deg, #fce7f3, #fbcfe8);
+            color: #831843;
+            border: 1px solid #f472b6;
+        }
+        table {
+            border-collapse: collapse;
+            margin-top: 10px;
+            width: 100%;
+            max-width: 100%;
+            overflow: hidden;
+            border-radius: 10px;
+        }
+        th, td {
+            border: 1px solid #fbcfe8;
+            text-align: center;
+            padding: 7px;
+        }
+        th {
+            background: #fdf2f8;
+            font-weight: 700;
+        }
+        .msg {
+            padding: 10px;
+            border-radius: 10px;
+            margin: 10px 0;
+            border: 1px solid;
+        }
+        .ok {
+            background: var(--ok-bg);
+            color: var(--ok-text);
+            border-color: #f9a8d4;
+        }
+        .err {
+            background: var(--err-bg);
+            color: var(--err-text);
+            border-color: #f9a8d4;
+        }
+        textarea {
+            width: 100%;
+            min-height: 80px;
+            border: 1px solid #f5b6d6;
+            border-radius: 8px;
+            padding: 8px;
+            resize: vertical;
+            background: #fff7fb;
+            color: #831843;
+        }
+        .actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .result-value {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--main-dark);
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+    <div class="hero">
+        <h1>Метод северо-западного угла</h1>
+        <p>Розовый удобный интерфейс: выберите размер, заполните таблицу и получите решение за 1 клик.</p>
+    </div>
+
+    <div class="card">
+        <form method="post" action="/resize" class="row">
+            <label>Поставщики (строки):</label>
+            <input type="number" name="rows" min="1" max="20" value="{{ rows }}" required>
+            <label>Потребители (столбцы):</label>
+            <input type="number" name="cols" min="1" max="20" value="{{ cols }}" required>
+            <button type="submit">Создать таблицу</button>
+        </form>
+        <small>Сначала задайте размер, затем заполняйте цифры в таблице.</small>
+    </div>
+
+    {% if status_message %}
+        <div class="msg ok">{{ status_message }}</div>
+    {% endif %}
+    {% if error_message %}
+        <div class="msg err">{{ error_message }}</div>
+    {% endif %}
+
+    <div class="stack">
+    <div class="card">
+        <h3>Быстрый ввод матрицы тарифов</h3>
+        <p>Можно вставить матрицу из текста (строки через Enter, числа через пробел).</p>
+        <textarea id="matrixPaste" placeholder="Пример:&#10;2 3 1&#10;5 4 8&#10;5 6 8"></textarea>
+        <div class="actions">
+            <button type="button" class="secondary" onclick="applyMatrixPaste()">Вставить в таблицу</button>
+            <button type="button" class="soft" onclick="fillAllZeros()">Нули</button>
+            <button type="button" class="secondary" onclick="loadExample()">Подставить пример 3x3</button>
+            <button type="button" onclick="loadRandomExample()">Рандомный пример</button>
+        </div>
+    </div>
+    <div class="card">
+        <h3>Пример прямо на сайте</h3>
+        <div class="hint">
+            <b>Готовый пример для быстрой подстановки:</b><br>
+            Тарифы:<br>
+            2 3 1<br>
+            5 4 8<br>
+            5 6 8<br><br>
+            Запасы: 180 80 120<br>
+            Потребности: 100 120 160
+        </div>
+        <div class="actions" style="margin-top: 10px;">
+            <button type="button" onclick="loadExample()">Подставить пример</button>
+        </div>
+    </div>
+    </div>
+
+    <div class="card">
+        <form method="post" action="/solve" id="solveForm">
+            <input type="hidden" name="rows" value="{{ rows }}">
+            <input type="hidden" name="cols" value="{{ cols }}">
+
+            <h3>Тарифы</h3>
+            <table>
+                <tr>
+                    <th></th>
+                    {% for j in range(cols) %}
+                    <th>C{{ j + 1 }}</th>
+                    {% endfor %}
+                    <th>Запас</th>
+                </tr>
+                {% for i in range(rows) %}
+                <tr>
+                    <th>P{{ i + 1 }}</th>
+                    {% for j in range(cols) %}
+                    <td>
+                        <input type="number" step="any" name="c_{{ i }}_{{ j }}" value="{{ costs[i][j] }}" required>
+                    </td>
+                    {% endfor %}
+                    <td>
+                        <input type="number" step="any" name="s_{{ i }}" value="{{ supply[i] }}" required>
+                    </td>
+                </tr>
+                {% endfor %}
+                <tr>
+                    <th>Потребность</th>
+                    {% for j in range(cols) %}
+                    <td>
+                        <input type="number" step="any" name="d_{{ j }}" value="{{ demand[j] }}" required>
+                    </td>
+                    {% endfor %}
+                    <td>-</td>
+                </tr>
+            </table>
+
+            <div class="row" style="margin-top: 12px;">
+                <button type="submit">Решить</button>
+            </div>
+        </form>
+    </div>
+
+    {% if balanced_costs %}
+    <div class="card">
+        <h3>Сбалансированная матрица тарифов</h3>
+        <table>
+            {% for row in balanced_costs %}
+            <tr>
+                {% for item in row %}
+                <td>{{ item }}</td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+    {% endif %}
+
+    {% if plan %}
+    <div class="card">
+        <h3>План перевозок (метод северо-западного угла)</h3>
+        <table>
+            {% for row in plan %}
+            <tr>
+                {% for item in row %}
+                <td>{{ item }}</td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </table>
+        <div class="result-value">Итоговая стоимость: {{ final_cost }}</div>
+    </div>
+    {% endif %}
+
+    <script>
+        function fillAllZeros() {
+            const allInputs = document.querySelectorAll('input[type="number"]');
+            allInputs.forEach((input) => {
+                if (input.name !== "rows" && input.name !== "cols") {
+                    input.value = 0;
+                }
+            });
+        }
+
+        function loadExample() {
+            const rows = parseInt(document.querySelector('input[name="rows"]').value, 10);
+            const cols = parseInt(document.querySelector('input[name="cols"]').value, 10);
+            if (rows !== 3 || cols !== 3) {
+                alert("Пример рассчитан под 3x3. Нажмите 'Создать таблицу' с размером 3x3.");
+                return;
+            }
+
+            const costs = [
+                [2, 3, 1],
+                [5, 4, 8],
+                [5, 6, 8]
+            ];
+            const supply = [180, 80, 120];
+            const demand = [100, 120, 160];
+
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 3; j++) {
+                    document.querySelector(`input[name="c_${i}_${j}"]`).value = costs[i][j];
+                }
+                document.querySelector(`input[name="s_${i}"]`).value = supply[i];
+            }
+            for (let j = 0; j < 3; j++) {
+                document.querySelector(`input[name="d_${j}"]`).value = demand[j];
+            }
+        }
+
+        function applyMatrixPaste() {
+            const raw = document.getElementById("matrixPaste").value.trim();
+            if (!raw) {
+                alert("Сначала вставьте текст матрицы.");
+                return;
+            }
+
+            const lines = raw.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+            const rowCount = parseInt(document.querySelector('input[name="rows"]').value, 10);
+            const colCount = parseInt(document.querySelector('input[name="cols"]').value, 10);
+
+            if (lines.length !== rowCount) {
+                alert("Количество строк в тексте не совпадает с размером таблицы.");
+                return;
+            }
+
+            for (let i = 0; i < rowCount; i++) {
+                const values = lines[i].split(/\s+/);
+                if (values.length !== colCount) {
+                    alert(`В строке ${i + 1} число элементов не совпадает с количеством столбцов.`);
+                    return;
+                }
+                for (let j = 0; j < colCount; j++) {
+                    const input = document.querySelector(`input[name="c_${i}_${j}"]`);
+                    input.value = values[j].replace(",", ".");
+                }
+            }
+        }
+
+        function randomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function loadRandomExample() {
+            const rows = parseInt(document.querySelector('input[name="rows"]').value, 10);
+            const cols = parseInt(document.querySelector('input[name="cols"]').value, 10);
+
+            if (!rows || !cols || rows <= 0 || cols <= 0) {
+                alert("Сначала задайте корректный размер таблицы.");
+                return;
+            }
+
+            const costs = [];
+            const supply = [];
+            const demand = [];
+
+            for (let i = 0; i < rows; i++) {
+                const row = [];
+                for (let j = 0; j < cols; j++) {
+                    row.push(randomInt(1, 20));
+                }
+                costs.push(row);
+                supply.push(randomInt(40, 180));
+            }
+
+            let totalSupply = supply.reduce((acc, x) => acc + x, 0);
+            for (let j = 0; j < cols; j++) {
+                if (j < cols - 1) {
+                    const remainingCols = cols - j - 1;
+                    const maxAllowed = totalSupply - remainingCols;
+                    const value = randomInt(1, Math.max(1, maxAllowed));
+                    demand.push(value);
+                    totalSupply -= value;
+                } else {
+                    demand.push(totalSupply);
+                }
+            }
+
+            for (let i = 0; i < rows; i++) {
+                for (let j = 0; j < cols; j++) {
+                    document.querySelector(`input[name="c_${i}_${j}"]`).value = costs[i][j];
+                }
+                document.querySelector(`input[name="s_${i}"]`).value = supply[i];
+            }
+
+            for (let j = 0; j < cols; j++) {
+                document.querySelector(`input[name="d_${j}"]`).value = demand[j];
+            }
+        }
+    </script>
+    </div>
+</body>
+</html>
